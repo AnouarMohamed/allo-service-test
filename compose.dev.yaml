@@ -1,0 +1,28 @@
+# Use with: docker compose -f compose.yaml -f compose.dev.yaml up --build
+services:
+  backend:
+    environment:
+      APP_DEBUG: "true"
+    volumes:
+      - ./Allo-Service-backend/app:/var/www/html/app:z
+      - ./Allo-Service-backend/routes:/var/www/html/routes:z
+      - ./Allo-Service-backend/config:/var/www/html/config:z
+      - ./Allo-Service-backend/database:/var/www/html/database:z
+
+  queue:
+    volumes:
+      - ./Allo-Service-backend/app:/var/www/html/app:z
+      - ./Allo-Service-backend/routes:/var/www/html/routes:z
+      - ./Allo-Service-backend/config:/var/www/html/config:z
+      - ./Allo-Service-backend/database:/var/www/html/database:z
+    command: ["php", "artisan", "queue:listen", "--tries=3", "--timeout=90"]
+
+  frontend:
+    build:
+      context: ./Allo-Service-frontend
+      target: dev
+    environment:
+      APP_PORT: ${APP_PORT:-3000}
+    volumes:
+      - ./Allo-Service-frontend/src:/app/src:z
+      - ./Allo-Service-frontend/public:/app/public:z

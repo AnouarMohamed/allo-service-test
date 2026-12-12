@@ -1,0 +1,101 @@
+name: allo-service
+
+services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: allo_service
+      MYSQL_USER: allo
+      MYSQL_PASSWORD: ${DB_PASSWORD:-localdevonly}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-localrootdevonly}
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysql -h 127.0.0.1 -u allo -p\"$$MYSQL_PASSWORD\" -e 'SELECT 1' $$MYSQL_DATABASE >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  backend:
+    build: ./Allo-Service-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      APP_NAME: Allo Service
+      APP_ENV: local
+      APP_DEBUG: ${APP_DEBUG:-false}
+      APP_URL: ${APP_URL:-http://localhost:3000}
+      FRONTEND_URL: ${APP_URL:-http://localhost:3000}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-}
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_DATABASE: allo_service
+      DB_USERNAME: allo
+      DB_PASSWORD: ${DB_PASSWORD:-localdevonly}
+      MAIL_MAILER: smtp
+      MAIL_HOST: mailpit
+      MAIL_PORT: "1025"
+      MAIL_FROM_ADDRESS: hello@allo-service.local
+      QUEUE_CONNECTION: database
+      RUN_SEED: ${RUN_SEED:-false}
+    volumes:
+      - app_storage:/var/www/html/storage
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1/api/health') === false ? 1 : 0);"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  queue:
+    build: ./Allo-Service-backend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      APP_NAME: Allo Service
+      APP_ENV: local
+      APP_DEBUG: ${APP_DEBUG:-false}
+      APP_URL: ${APP_URL:-http://localhost:3000}
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_DATABASE: allo_service
+      DB_USERNAME: allo
+      DB_PASSWORD: ${DB_PASSWORD:-localdevonly}
+      MAIL_MAILER: smtp
+      MAIL_HOST: mailpit
+      MAIL_PORT: "1025"
+      MAIL_FROM_ADDRESS: hello@allo-service.local
+      QUEUE_CONNECTION: database
+      SKIP_INIT: "true"
+    volumes:
+      - app_storage:/var/www/html/storage
+    command: ["php", "artisan", "queue:work", "--tries=3", "--timeout=90"]
+
+  frontend:
+    build: ./Allo-Service-frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${APP_PORT:-3000}:80"
+
+  mailpit:
+    image: axllent/mailpit:v1.27
+    restart: unless-stopped
+    ports:
+      - "${MAIL_PORT:-8025}:8025"
+
+volumes:
+  db_data:
+  app_storage:
