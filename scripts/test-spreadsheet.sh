@@ -17,9 +17,9 @@ if [[ "$1" == unit || "$1" == integration ]]; then
   image=allo-service-spreadsheet-tests
   docker build -q -t "$image" -f Allo-Service-backend/Dockerfile Allo-Service-backend
   if [[ "$1" == unit ]]; then
-    command='touch .env && php artisan test --testsuite=Unit --filter=Prestataire --compact'
+    command='touch .env && php artisan test --filter=PrestataireSpreadsheetUnitTest --compact'
   else
-    command='touch .env && php artisan test --filter=PrestataireWorkflowTest --compact'
+    command='touch .env && php artisan test --filter=PrestataireSpreadsheetIntegrationTest --compact'
   fi
   docker run --rm --entrypoint sh \
     -e APP_ENV=testing \
