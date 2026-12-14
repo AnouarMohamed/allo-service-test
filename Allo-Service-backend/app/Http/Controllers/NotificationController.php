@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Offre;
 use App\Models\Demande;
+use App\Models\Offre;
 
 class NotificationController extends Controller
 {
@@ -15,7 +15,7 @@ class NotificationController extends Controller
         if ($user->isClient()) {
             // New offers received on open demandes
             $newOffres = Offre::with('demande')
-                ->whereHas('demande', fn($q) => $q->where('client_id', $user->id))
+                ->whereHas('demande', fn ($q) => $q->where('client_id', $user->id))
                 ->where('statut', 'en_attente')
                 ->latest()
                 ->take(20)
@@ -23,16 +23,16 @@ class NotificationController extends Controller
 
             foreach ($newOffres as $offre) {
                 $notifications[] = [
-                    'type'    => 'new_offre',
+                    'type' => 'new_offre',
                     'message' => "Nouvelle offre reçue sur \"{$offre->demande->title}\"",
-                    'date'    => $offre->created_at,
+                    'date' => $offre->created_at,
                     'link_id' => $offre->demande_id,
                 ];
             }
 
             // Accepted / refused offers
             $updatedOffres = Offre::with('demande')
-                ->whereHas('demande', fn($q) => $q->where('client_id', $user->id))
+                ->whereHas('demande', fn ($q) => $q->where('client_id', $user->id))
                 ->whereIn('statut', ['acceptee', 'refusee'])
                 ->latest()
                 ->take(20)
@@ -42,9 +42,9 @@ class NotificationController extends Controller
                 $label = $offre->statut === 'acceptee' ? 'acceptée' : 'refusée';
 
                 $notifications[] = [
-                    'type'    => 'offre_' . $offre->statut,
-                    'message' => "Votre offre sur \"{$offre->demande->title}\" a été {$label}",
-                    'date'    => $offre->updated_at,
+                    'type' => 'offre_'.$offre->statut,
+                    'message' => "L'offre reçue sur \"{$offre->demande->title}\" a été {$label}",
+                    'date' => $offre->updated_at,
                     'link_id' => $offre->demande_id,
                 ];
             }
@@ -62,9 +62,9 @@ class NotificationController extends Controller
             foreach ($myOffres as $offre) {
                 if ($offre->statut === 'negociation') {
                     $notifications[] = [
-                        'type'    => 'offre_negociation',
-                        'message' => "Le client propose " . number_format($offre->counter_devis, 0, ',', ' ') . " MAD pour \"{$offre->demande->title}\"",
-                        'date'    => $offre->updated_at,
+                        'type' => 'offre_negociation',
+                        'message' => 'Le client propose '.number_format($offre->counter_devis, 0, ',', ' ')." MAD pour \"{$offre->demande->title}\"",
+                        'date' => $offre->updated_at,
                         'link_id' => $offre->demande_id,
                     ];
 
@@ -74,9 +74,9 @@ class NotificationController extends Controller
                 $label = $offre->statut === 'acceptee' ? 'acceptée ✓' : 'refusée';
 
                 $notifications[] = [
-                    'type'    => 'offre_' . $offre->statut,
+                    'type' => 'offre_'.$offre->statut,
                     'message' => "Votre offre sur \"{$offre->demande->title}\" a été {$label}",
-                    'date'    => $offre->updated_at,
+                    'date' => $offre->updated_at,
                     'link_id' => $offre->demande_id,
                 ];
             }
@@ -91,9 +91,9 @@ class NotificationController extends Controller
 
             foreach ($directes as $demande) {
                 $notifications[] = [
-                    'type'    => 'demande_directe',
-                    'message' => ($demande->client->name ?? 'Un client') . " vous a adressé une demande : \"{$demande->title}\"",
-                    'date'    => $demande->created_at,
+                    'type' => 'demande_directe',
+                    'message' => ($demande->client->name ?? 'Un client')." vous a adressé une demande : \"{$demande->title}\"",
+                    'date' => $demande->created_at,
                     'link_id' => $demande->id,
                 ];
             }
@@ -111,9 +111,9 @@ class NotificationController extends Controller
 
                 foreach ($newDemandes as $demande) {
                     $notifications[] = [
-                        'type'    => 'new_demande',
+                        'type' => 'new_demande',
                         'message' => "Nouvelle demande dans votre catégorie : \"{$demande->title}\"",
-                        'date'    => $demande->created_at,
+                        'date' => $demande->created_at,
                         'link_id' => $demande->id,
                     ];
                 }
@@ -123,13 +123,14 @@ class NotificationController extends Controller
         // Sort by date desc
         usort(
             $notifications,
-            fn($a, $b) => strtotime($b['date']) - strtotime($a['date'])
+            fn ($a, $b) => strtotime($b['date']) - strtotime($a['date'])
         );
 
         $seenAt = $user->notifications_seen_at;
 
         return response()->json(array_map(function ($notification) use ($seenAt) {
             $notification['read'] = $seenAt && $seenAt->greaterThanOrEqualTo($notification['date']);
+
             return $notification;
         }, array_slice($notifications, 0, 20)));
     }
@@ -137,10 +138,10 @@ class NotificationController extends Controller
     // Nombre de notifications non lues
     public function unreadCount()
     {
-        $count = count(array_filter($this->index()->getData(true), fn ($item) => !$item['read']));
+        $count = count(array_filter($this->index()->getData(true), fn ($item) => ! $item['read']));
 
         return response()->json([
-            'count' => $count
+            'count' => $count,
         ]);
     }
 

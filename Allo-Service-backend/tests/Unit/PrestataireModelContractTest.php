@@ -48,6 +48,17 @@ class PrestataireModelContractTest extends TestCase
         $this->assertFalse($profile->getAttribute('is_verified'));
     }
 
+    public function test_profile_availability_is_cast_to_boolean(): void
+    {
+        $profile = new PrestataireProfile;
+
+        $profile->setAttribute('availability', '0');
+        $this->assertFalse($profile->getAttribute('availability'));
+
+        $profile->setAttribute('availability', '1');
+        $this->assertTrue($profile->getAttribute('availability'));
+    }
+
     private function assertRelation(
         HasOne|HasMany|BelongsTo $relation,
         string $expectedType,

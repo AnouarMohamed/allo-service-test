@@ -12,10 +12,11 @@ class PrestataireProfile extends Model
         'bio',
         'availability',
         'rating_avg',
-        'is_verified'
+        'is_verified',
     ];
 
     protected $casts = [
+        'availability' => 'boolean',
         'is_verified' => 'boolean',
         'rating_avg' => 'decimal:2',
     ];
