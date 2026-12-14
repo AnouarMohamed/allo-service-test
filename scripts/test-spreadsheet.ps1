@@ -23,19 +23,14 @@ if (Get-Command py -ErrorAction SilentlyContinue) {
     Invoke-Checked python @('scripts/verify-spreadsheet-coverage.py')
 }
 
-if ($Mode -eq 'unit' -or $Mode -eq 'integration') {
+if ($Mode -eq 'unit') {
     $image = 'allo-service-spreadsheet-tests'
     Invoke-Checked docker @('build', '-q', '-t', $image, '-f', 'Allo-Service-backend/Dockerfile', 'Allo-Service-backend')
-    if ($Mode -eq 'unit') {
-        $testCommand = 'sh tests/run-spreadsheet-unit.sh'
-    } else {
-        $testCommand = './vendor/bin/phpunit --filter=PrestataireSpreadsheetIntegrationTest --testdox'
-    }
     Invoke-Checked docker @(
         'run', '--rm', '--entrypoint', 'sh',
         '-e', 'APP_ENV=testing',
         '-e', 'APP_KEY=base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
-        $image, '-c', $testCommand
+        $image, '-c', 'sh tests/run-spreadsheet-unit.sh'
     )
     exit 0
 }
@@ -43,10 +38,19 @@ if ($Mode -eq 'unit' -or $Mode -eq 'integration') {
 $project = 'allo_sheet_{0}_{1}' -f $PID, [Guid]::NewGuid().ToString('N').Substring(0, 8)
 $previousPort = $env:APP_PORT
 $previousBaseUrl = $env:E2E_BASE_URL
+$previousDatabaseUrl = $env:DB_URL
+$previousSslMode = $env:DB_SSLMODE
 if (-not $env:APP_PORT) { $env:APP_PORT = '3200' }
+$env:DB_URL = ''
+$env:DB_SSLMODE = 'prefer'
 
 try {
-    Invoke-Checked docker @('compose', '-p', $project, 'up', '--build', '-d', 'frontend')
+    if ($Mode -eq 'integration') {
+        Invoke-Checked docker @('compose', '-p', $project, 'up', '--build', '-d', '--wait', 'backend')
+        Invoke-Checked docker @('compose', '-p', $project, 'exec', '-T', '-e', 'APP_ENV=testing', 'backend', './vendor/bin/phpunit', '--filter=PrestataireSpreadsheetIntegrationTest', '--testdox')
+        exit 0
+    }
+    Invoke-Checked docker @('compose', '-p', $project, 'up', '--build', '-d', '--wait', 'frontend')
     Invoke-Checked docker @('compose', '-p', $project, 'exec', '-T', 'backend', 'php', 'artisan', 'db:seed', '--class=CategorySeeder', '--force')
     Push-Location -LiteralPath 'Allo-Service-frontend'
     try {
@@ -63,5 +67,7 @@ try {
     } finally {
         $env:APP_PORT = $previousPort
         $env:E2E_BASE_URL = $previousBaseUrl
+        $env:DB_URL = $previousDatabaseUrl
+        $env:DB_SSLMODE = $previousSslMode
     }
 }

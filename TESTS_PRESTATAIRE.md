@@ -55,7 +55,7 @@ On Windows, use PowerShell or Command Prompt with Docker Desktop in Linux-contai
 .\scripts\test-spreadsheet.cmd functional
 ```
 
-`unit` runs the 12 workbook unit tests without database migrations. `integration` runs the 25 workbook API tests with SQLite in memory. `functional` runs both Chromium specs (18 named steps) against a unique disposable MySQL Compose project and removes its containers and volumes afterward. Each command first checks the 55-row workbook mapping.
+`unit` runs the 12 workbook unit tests without database migrations. `integration` runs the 25 workbook API tests against a disposable PostgreSQL database. `functional` runs both Chromium specs (18 named steps) against another disposable PostgreSQL Compose project and removes its containers and volumes afterward. Each command first checks the 55-row workbook mapping.
 
 The unit command runs each workbook row separately in U01–U12 order, using the original workbook method names and named data sets for the eight relation rows. The integration command prints I01–I25 in order with the exact four workbook fields. For example, `I01: DemandeController | User | index() | isPrestataire()` is the provider role check in the request index.
 

@@ -40,9 +40,21 @@ if [ "${SKIP_INIT}" = "true" ]; then
     echo "SKIP_INIT=true — waiting for database, then running: $*"
 fi
 
-# ── Wait for the database to accept connections ────────────────
-echo "Waiting for database at ${DB_HOST}:${DB_PORT}..."
-until php -r "exit(@fsockopen(getenv('DB_HOST'), (int) getenv('DB_PORT')) ? 0 : 1);" 2>/dev/null; do
+# ── Wait for Laravel's configured PostgreSQL connection ────────
+# DB_URL may point at Neon instead of the local Compose database.
+echo "Waiting for PostgreSQL..."
+attempt=0
+until php -r '
+    require "vendor/autoload.php";
+    $app = require "bootstrap/app.php";
+    $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+    Illuminate\Support\Facades\DB::connection()->getPdo();
+' >/dev/null 2>&1; do
+    attempt=$((attempt + 1))
+    if [ "$attempt" -ge 60 ]; then
+        echo "PostgreSQL did not become available." >&2
+        exit 1
+    fi
     sleep 2
 done
 echo "Database is up."
@@ -57,13 +69,10 @@ if [ "${SKIP_INIT}" != "true" ]; then
     # ── Seed only when the database is empty (idempotent) ──────
     if [ "${RUN_SEED}" = "true" ]; then
         HAS_USERS=$(php -r '
-            try {
-                $pdo = new PDO(
-                    "mysql:host=".getenv("DB_HOST").";port=".(getenv("DB_PORT") ?: "3306").";dbname=".getenv("DB_DATABASE"),
-                    getenv("DB_USERNAME"), getenv("DB_PASSWORD")
-                );
-                echo $pdo->query("SELECT COUNT(*) FROM users")->fetchColumn() > 0 ? "1" : "0";
-            } catch (Throwable $e) { echo "0"; }
+            require "vendor/autoload.php";
+            $app = require "bootstrap/app.php";
+            $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+            echo Illuminate\Support\Facades\DB::table("users")->exists() ? "1" : "0";
         ')
         if [ "$HAS_USERS" = "0" ]; then
             echo "Seeding database (empty)..."
