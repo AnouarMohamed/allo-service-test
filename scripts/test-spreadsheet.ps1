@@ -27,9 +27,9 @@ if ($Mode -eq 'unit' -or $Mode -eq 'integration') {
     $image = 'allo-service-spreadsheet-tests'
     Invoke-Checked docker @('build', '-q', '-t', $image, '-f', 'Allo-Service-backend/Dockerfile', 'Allo-Service-backend')
     if ($Mode -eq 'unit') {
-        $testCommand = 'touch .env && php artisan test --filter=PrestataireSpreadsheetUnitTest --compact'
+        $testCommand = './vendor/bin/phpunit --filter=PrestataireSpreadsheetUnitTest --testdox'
     } else {
-        $testCommand = 'touch .env && php artisan test --filter=PrestataireSpreadsheetIntegrationTest --compact'
+        $testCommand = './vendor/bin/phpunit --filter=PrestataireSpreadsheetIntegrationTest --testdox'
     }
     Invoke-Checked docker @(
         'run', '--rm', '--entrypoint', 'sh',

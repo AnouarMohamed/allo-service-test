@@ -56,6 +56,8 @@ On Windows, use PowerShell or Command Prompt with Docker Desktop in Linux-contai
 
 `unit` runs the 12 workbook unit tests without database migrations. `integration` runs the 25 workbook API tests with SQLite in memory. `functional` runs both Chromium specs (18 named steps) against a unique disposable MySQL Compose project and removes its containers and volumes afterward. Each command first checks the 55-row workbook mapping.
 
+The unit and integration commands print each row ID followed by the exact four name fields from the workbook. For example, `I01: DemandeController | User | index() | isPrestataire()` is the integration row for the provider role check in the request index.
+
 If port 3200 is occupied, choose another for the functional run:
 
 ```bash

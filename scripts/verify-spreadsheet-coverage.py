@@ -75,6 +75,10 @@ for kind, rows in (("unit", unit), ("integration", integration)):
         source = (ROOT / path).read_text(encoding="utf-8")
         if not re.search(rf"\bfunction\s+{re.escape(method)}\s*\(", source):
             raise SystemExit(f"{prefix}{index:02d}: missing {path}#{method}")
+        label = f"{prefix}{index:02d}: " + " | ".join(row[column] for column in "ABCD")
+        attribute = f"#[TestDox({json.dumps(label, ensure_ascii=False)})]"
+        if not re.search(rf"{re.escape(attribute)}\s+public function\s+{re.escape(method)}\s*\(", source):
+            raise SystemExit(f"{prefix}{index:02d}: PHPUnit display name disagrees with workbook")
         if kind == "unit" and method not in row.get("D", ""):
             raise SystemExit(f"{prefix}{index:02d}: method disagrees with workbook")
 
