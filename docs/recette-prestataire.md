@@ -6,7 +6,7 @@ Le classeur [recette-prestataire.xlsx](recette-prestataire.xlsx) reprend les cin
 
 ## Méthode et environnement
 
-- Application démarrée avec Docker Compose, ports locaux 3100 et 8125, base MySQL isolée.
+- Application démarrée avec Docker Compose, ports locaux 3100 et 8125, base PostgreSQL isolée.
 - Navigateur Firefox piloté avec Playwright CLI. Aucun framework de tests ni suite automatisée n'a été ajouté au projet.
 - Les tests « unitaires » sont des contrôles ciblés de chaque action et règle métier **depuis le navigateur**, via l'interface ou `fetch` dans la page. Ce ne sont pas des tests unitaires PHP isolés ; ce choix respecte la contrainte « browser testing ».
 - Comptes locaux créés : `prestataire.qa.20261213@example.test` (Plomberie), `client.qa.20261213@example.test` et `tiers.qa.20261213@example.test`. Les mots de passe et jetons ne figurent pas dans le classeur.

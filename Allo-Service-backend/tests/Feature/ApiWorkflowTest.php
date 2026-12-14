@@ -66,7 +66,7 @@ class ApiWorkflowTest extends TestCase
 
     public function test_api_health_and_categories_are_public(): void
     {
-        $this->assertSame('sqlite', config('database.default'));
+        $this->assertSame('pgsql', config('database.default'));
         Category::create(['nom' => 'Peinture', 'icone' => 'paint-roller']);
 
         $this->getJson('/api/health')->assertOk()->assertJsonPath('status', 'ok');

@@ -14,19 +14,15 @@ return new class extends Migration
             $table->decimal('counter_devis', 10, 2)->nullable()->after('devis');
         });
 
-        Schema::table('offres', function (Blueprint $table) {
-            $table->enum('statut', ['en_attente', 'acceptee', 'refusee', 'negociation'])
-                ->default('en_attente')->change();
-        });
+        DB::statement('ALTER TABLE offres DROP CONSTRAINT offres_statut_check');
+        DB::statement("ALTER TABLE offres ADD CONSTRAINT offres_statut_check CHECK (statut IN ('en_attente', 'acceptee', 'refusee', 'negociation'))");
     }
 
     public function down(): void
     {
         DB::table('offres')->where('statut', 'negociation')->update(['statut' => 'en_attente']);
-        Schema::table('offres', function (Blueprint $table) {
-            $table->enum('statut', ['en_attente', 'acceptee', 'refusee'])
-                ->default('en_attente')->change();
-        });
+        DB::statement('ALTER TABLE offres DROP CONSTRAINT offres_statut_check');
+        DB::statement("ALTER TABLE offres ADD CONSTRAINT offres_statut_check CHECK (statut IN ('en_attente', 'acceptee', 'refusee'))");
 
         Schema::table('offres', function (Blueprint $table) {
             $table->dropColumn('counter_devis');

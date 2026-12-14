@@ -13,28 +13,32 @@ esac
 
 python3 scripts/verify-spreadsheet-coverage.py
 
-if [[ "$1" == unit || "$1" == integration ]]; then
+if [[ "$1" == unit ]]; then
   image=allo-service-spreadsheet-tests
   docker build -q -t "$image" -f Allo-Service-backend/Dockerfile Allo-Service-backend
-  if [[ "$1" == unit ]]; then
-    command='sh tests/run-spreadsheet-unit.sh'
-  else
-    command='./vendor/bin/phpunit --filter=PrestataireSpreadsheetIntegrationTest --testdox'
-  fi
   docker run --rm --entrypoint sh \
     -e APP_ENV=testing \
     -e APP_KEY=base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= \
-    "$image" -c "$command"
+    "$image" -c 'sh tests/run-spreadsheet-unit.sh'
   exit
 fi
 
-# A unique Compose project gives this run its own disposable MySQL database.
+# A unique Compose project gives this run its own disposable PostgreSQL database.
 project="allo_sheet_${UID}_${BASHPID}"
 export APP_PORT="${APP_PORT:-3200}"
+export DB_URL=
+export DB_SSLMODE=prefer
 cleanup() { docker compose -p "$project" down -v; }
 trap cleanup EXIT
 
-docker compose -p "$project" up --build -d frontend
+if [[ "$1" == integration ]]; then
+  docker compose -p "$project" up --build -d --wait backend
+  docker compose -p "$project" exec -T -e APP_ENV=testing backend \
+    ./vendor/bin/phpunit --filter=PrestataireSpreadsheetIntegrationTest --testdox
+  exit
+fi
+
+docker compose -p "$project" up --build -d --wait frontend
 docker compose -p "$project" exec -T backend php artisan db:seed --class=CategorySeeder --force
 (
   cd Allo-Service-frontend

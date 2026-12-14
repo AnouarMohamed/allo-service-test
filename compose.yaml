@@ -2,17 +2,16 @@ name: allo-service
 
 services:
   db:
-    image: mysql:8.0
+    image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      MYSQL_DATABASE: allo_service
-      MYSQL_USER: allo
-      MYSQL_PASSWORD: ${DB_PASSWORD:-localdevonly}
-      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-localrootdevonly}
+      POSTGRES_DB: allo_service
+      POSTGRES_USER: allo
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-localdevonly}
     volumes:
-      - db_data:/var/lib/mysql
+      - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "mysql -h 127.0.0.1 -u allo -p\"$$MYSQL_PASSWORD\" -e 'SELECT 1' $$MYSQL_DATABASE >/dev/null 2>&1"]
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 5s
       timeout: 5s
       retries: 30
@@ -33,12 +32,14 @@ services:
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-}
-      DB_CONNECTION: mysql
+      DB_CONNECTION: pgsql
+      DB_URL: ${DB_URL:-}
       DB_HOST: db
-      DB_PORT: "3306"
+      DB_PORT: "5432"
       DB_DATABASE: allo_service
       DB_USERNAME: allo
       DB_PASSWORD: ${DB_PASSWORD:-localdevonly}
+      DB_SSLMODE: ${DB_SSLMODE:-prefer}
       MAIL_MAILER: smtp
       MAIL_HOST: mailpit
       MAIL_PORT: "1025"
@@ -65,12 +66,14 @@ services:
       APP_ENV: local
       APP_DEBUG: ${APP_DEBUG:-false}
       APP_URL: ${APP_URL:-http://localhost:3000}
-      DB_CONNECTION: mysql
+      DB_CONNECTION: pgsql
+      DB_URL: ${DB_URL:-}
       DB_HOST: db
-      DB_PORT: "3306"
+      DB_PORT: "5432"
       DB_DATABASE: allo_service
       DB_USERNAME: allo
       DB_PASSWORD: ${DB_PASSWORD:-localdevonly}
+      DB_SSLMODE: ${DB_SSLMODE:-prefer}
       MAIL_MAILER: smtp
       MAIL_HOST: mailpit
       MAIL_PORT: "1025"
@@ -97,5 +100,5 @@ services:
       - "${MAIL_PORT:-8025}:8025"
 
 volumes:
-  db_data:
+  postgres_data:
   app_storage:
