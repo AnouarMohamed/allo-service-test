@@ -11,24 +11,41 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 class PrestataireModelContractTest extends TestCase
 {
-    public function test_provider_relations_use_the_expected_models_and_foreign_keys(): void
+    #[Group('spreadsheet-unit')]
+    #[DataProvider('providerRelationRows')]
+    public function test_provider_relations_use_the_expected_models_and_foreign_keys(
+        string $sourceModel,
+        string $method,
+        string $relationType,
+        string $relatedModel,
+        string $foreignKey
+    ): void
     {
-        $user = new User;
-
-        $this->assertRelation($user->prestataireProfile(), HasOne::class, PrestataireProfile::class, 'user_id');
-        $this->assertRelation($user->offres(), HasMany::class, Offre::class, 'prestataire_id');
-        $this->assertRelation($user->prestataireConversations(), HasMany::class, Conversation::class, 'prestataire_id');
-        $this->assertRelation((new PrestataireProfile)->user(), BelongsTo::class, User::class, 'user_id');
-        $this->assertRelation((new Demande)->prestataire(), BelongsTo::class, User::class, 'prestataire_id');
-        $this->assertRelation((new Offre)->prestataire(), BelongsTo::class, User::class, 'prestataire_id');
-        $this->assertRelation((new Avis)->prestataire(), BelongsTo::class, User::class, 'prestataire_id');
-        $this->assertRelation((new Conversation)->prestataire(), BelongsTo::class, User::class, 'prestataire_id');
+        $relation = (new $sourceModel)->{$method}();
+        $this->assertRelation($relation, $relationType, $relatedModel, $foreignKey);
     }
 
+    public static function providerRelationRows(): array
+    {
+        return [
+            'U03 User::prestataireProfile()' => [User::class, 'prestataireProfile', HasOne::class, PrestataireProfile::class, 'user_id'],
+            'U04 User::offres()' => [User::class, 'offres', HasMany::class, Offre::class, 'prestataire_id'],
+            'U05 User::prestataireConversations()' => [User::class, 'prestataireConversations', HasMany::class, Conversation::class, 'prestataire_id'],
+            'U06 PrestataireProfile::user()' => [PrestataireProfile::class, 'user', BelongsTo::class, User::class, 'user_id'],
+            'U09 Demande::prestataire()' => [Demande::class, 'prestataire', BelongsTo::class, User::class, 'prestataire_id'],
+            'U10 Offre::prestataire()' => [Offre::class, 'prestataire', BelongsTo::class, User::class, 'prestataire_id'],
+            'U11 Avis::prestataire()' => [Avis::class, 'prestataire', BelongsTo::class, User::class, 'prestataire_id'],
+            'U12 Conversation::prestataire()' => [Conversation::class, 'prestataire', BelongsTo::class, User::class, 'prestataire_id'],
+        ];
+    }
+
+    #[Group('spreadsheet-unit')]
     public function test_profile_rating_is_cast_to_two_decimal_places(): void
     {
         $profile = new PrestataireProfile;
@@ -37,6 +54,7 @@ class PrestataireModelContractTest extends TestCase
         $this->assertSame('4.57', $profile->getAttribute('rating_avg'));
     }
 
+    #[Group('spreadsheet-unit')]
     public function test_profile_verification_flag_is_cast_to_boolean(): void
     {
         $profile = new PrestataireProfile;
