@@ -40,12 +40,20 @@ The two Chromium specs cover **every one of the 18 functional rows** as named `t
 
 ## Run the tests
 
-From the repository root, run each layer separately:
+From the repository root, run each layer separately. On Linux or macOS:
 
 ```bash
 ./scripts/test-spreadsheet.sh unit
 ./scripts/test-spreadsheet.sh integration
 ./scripts/test-spreadsheet.sh functional
+```
+
+On Windows, use PowerShell or Command Prompt with Docker Desktop in Linux-container mode, Python 3, and Node.js/npm installed:
+
+```powershell
+.\scripts\test-spreadsheet.cmd unit
+.\scripts\test-spreadsheet.cmd integration
+.\scripts\test-spreadsheet.cmd functional
 ```
 
 `unit` runs the provider model tests (11 cases) without a database. `integration` runs the provider API workflow tests (6 cases) with SQLite in memory. `functional` runs both Chromium specs (18 named steps) against a unique disposable MySQL Compose project and removes its containers and volumes afterward. Each command first checks the 55-row workbook mapping.
@@ -54,6 +62,13 @@ If port 3200 is occupied, choose another for the functional run:
 
 ```bash
 APP_PORT=3201 ./scripts/test-spreadsheet.sh functional
+```
+
+On Windows PowerShell, the equivalent is:
+
+```powershell
+$env:APP_PORT = '3201'
+.\scripts\test-spreadsheet.cmd functional
 ```
 
 ## Verified result (14 December 2026)
