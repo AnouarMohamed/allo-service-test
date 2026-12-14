@@ -680,6 +680,7 @@ function ClientFeed({ categories, onNewDemande, onMessage }) {
       p.name?.toLowerCase().includes(search.toLowerCase()) ||
       p.category?.nom?.toLowerCase().includes(search.toLowerCase()),
   );
+  const availableCount = displayed.filter((p) => Boolean(p.availability)).length;
 
   // rating comes straight from the backend (rating_avg), kept in sync on each new avis
   const ratingOf = (p) => {
@@ -713,8 +714,8 @@ function ClientFeed({ categories, onNewDemande, onMessage }) {
           Trouvez votre prestataire
         </div>
         <div style={{ fontSize: 14, color: "#64748b" }}>
-          {displayed.length} professionnel{displayed.length !== 1 ? "s" : ""}{" "}
-          disponible{displayed.length !== 1 ? "s" : ""}
+          {availableCount} professionnel{availableCount !== 1 ? "s" : ""}{" "}
+          disponible{availableCount !== 1 ? "s" : ""}
         </div>
       </div>
 
@@ -2185,16 +2186,18 @@ function ClientOffres({ demandes, onAccept, onRefuse, onNegotiated }) {
                 <td style={S.td}>
                   {["en_attente", "negociation"].includes(o.statut) && (
                     <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                      <button
-                        style={{
-                          ...S.btn("success"),
-                          padding: "5px 12px",
-                          fontSize: 12,
-                        }}
-                        onClick={() => onAccept(o.id)}
-                      >
-                        Accepter
-                      </button>
+                      {o.statut === "en_attente" && (
+                        <button
+                          style={{
+                            ...S.btn("success"),
+                            padding: "5px 12px",
+                            fontSize: 12,
+                          }}
+                          onClick={() => onAccept(o.id)}
+                        >
+                          Accepter
+                        </button>
+                      )}
                       <button
                         style={{
                           ...S.btn("ghost"),
@@ -2208,16 +2211,18 @@ function ClientOffres({ demandes, onAccept, onRefuse, onNegotiated }) {
                           ? "Re-négocier"
                           : "Négocier"}
                       </button>
-                      <button
-                        style={{
-                          ...S.btn("danger"),
-                          padding: "5px 12px",
-                          fontSize: 12,
-                        }}
-                        onClick={() => onRefuse(o.id)}
-                      >
-                        Refuser
-                      </button>
+                      {o.statut === "en_attente" && (
+                        <button
+                          style={{
+                            ...S.btn("danger"),
+                            padding: "5px 12px",
+                            fontSize: 12,
+                          }}
+                          onClick={() => onRefuse(o.id)}
+                        >
+                          Refuser
+                        </button>
+                      )}
                     </div>
                   )}
                 </td>
@@ -2974,14 +2979,14 @@ function DemandesRecues({ onChanged }) {
   );
 }
 
-function BrowseDemandes({ categories }) {
+function BrowseDemandes({ categories, offres, onChanged }) {
   const [me] = useState(() => user() || {});
   const [demandes, setDemandes] = useState([]);
   const [catFilter, setCatFilter] = useState("");
   const [loading, setLoading] = useState(false);
   const [selected, setSelected] = useState(null);
   const [offreForm, setOffreForm] = useState({ devis: "", message: "" });
-  const [sent, setSent] = useState([]);
+  const sent = offres.map((offre) => offre.demande_id);
   const [error, setError] = useState("");
 
   const load = useCallback(async () => {
@@ -3014,7 +3019,7 @@ function BrowseDemandes({ categories }) {
     setError("");
     try {
       await api.post("/api/offres", { demande_id: selected.id, ...offreForm });
-      setSent((s) => [...s, selected.id]);
+      await onChanged();
       setSelected(null);
       setOffreForm({ devis: "", message: "" });
     } catch (e) {
@@ -5215,7 +5220,7 @@ export default function Dashboard() {
         return <PresOverview offres={offres} avis={avis} profile={profile} />;
       if (section === "recues") return <DemandesRecues onChanged={loadData} />;
       if (section === "browse")
-        return <BrowseDemandes categories={categories} />;
+        return <BrowseDemandes categories={categories} offres={offres} onChanged={loadData} />;
       if (section === "mesoffres")
         return (
           <MesOffres

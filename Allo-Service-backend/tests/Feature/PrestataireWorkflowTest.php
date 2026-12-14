@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Category;
+use App\Models\Offre;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Tests\TestCase;
@@ -65,6 +66,9 @@ class PrestataireWorkflowTest extends TestCase
         $provider = $this->register('prestataire', 'provider-lifecycle@example.test');
         $otherProvider = $this->register('prestataire', 'other-lifecycle@example.test');
         $category = Category::create(['nom' => 'Électricité', 'icone' => 'bolt']);
+        $this->asToken($provider['token'])
+            ->putJson('/api/prestataires/profile', ['category_id' => $category->id])
+            ->assertOk();
         $demande = $this->createRequest($client['token'], $category->id);
 
         $this->asToken($client['token'])
@@ -106,6 +110,13 @@ class PrestataireWorkflowTest extends TestCase
             ->assertOk()
             ->assertJsonPath('statut', 'acceptee');
 
+        $this->assertSame(125.0, (float) Offre::findOrFail($offre['id'])->devis);
+        $this->assertNull(Offre::findOrFail($offre['id'])->counter_devis);
+        $this->assertStringContainsString(
+            'L\'offre reçue',
+            $this->asToken($client['token'])->getJson('/api/notifications')->assertOk()->json('0.message')
+        );
+
         $this->assertDatabaseHas('demandes', [
             'id' => $demande['id'],
             'statut' => 'en_cours',
@@ -139,6 +150,9 @@ class PrestataireWorkflowTest extends TestCase
         $provider = $this->register('prestataire', 'provider-revision@example.test');
         $otherProvider = $this->register('prestataire', 'other-revision@example.test');
         $category = Category::create(['nom' => 'Jardinage', 'icone' => 'leaf']);
+        $this->asToken($provider['token'])
+            ->putJson('/api/prestataires/profile', ['category_id' => $category->id])
+            ->assertOk();
         $demande = $this->createRequest($client['token'], $category->id);
 
         $offre = $this->asToken($provider['token'])
@@ -175,6 +189,34 @@ class PrestataireWorkflowTest extends TestCase
             ->assertJsonPath('message', 'Offre retirée avec succès');
 
         $this->assertDatabaseMissing('offres', ['id' => $offre['id']]);
+    }
+
+    public function test_provider_cannot_offer_outside_their_category_or_twice_on_one_request(): void
+    {
+        $client = $this->register('client', 'client-category@example.test');
+        $provider = $this->register('prestataire', 'provider-category@example.test');
+        $plumbing = Category::create(['nom' => 'Plomberie', 'icone' => 'wrench']);
+        $painting = Category::create(['nom' => 'Peinture', 'icone' => 'paint']);
+
+        $this->asToken($provider['token'])
+            ->putJson('/api/prestataires/profile', ['category_id' => $plumbing->id])
+            ->assertOk();
+
+        $outside = $this->createRequest($client['token'], $painting->id);
+        $inside = $this->createRequest($client['token'], $plumbing->id);
+        $payload = ['devis' => 300, 'message' => 'Disponible demain'];
+
+        $this->asToken($provider['token'])
+            ->postJson('/api/offres', $payload + ['demande_id' => $outside['id']])
+            ->assertForbidden();
+        $this->asToken($provider['token'])
+            ->postJson('/api/offres', $payload + ['demande_id' => $inside['id']])
+            ->assertCreated();
+        $this->asToken($provider['token'])
+            ->postJson('/api/offres', $payload + ['demande_id' => $inside['id']])
+            ->assertUnprocessable();
+
+        $this->assertDatabaseCount('offres', 1);
     }
 
     public function test_provider_profile_and_reviews_update_the_profile_rating_and_stats(): void
