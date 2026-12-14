@@ -93,6 +93,27 @@ for kind, rows in (("unit", unit), ("integration", integration)):
             if not re.search(rf"{re.escape(attribute)}\s+public function\s+{re.escape(method)}\s*\(", source):
                 raise SystemExit(f"{prefix}{index:02d}: PHPUnit display name disagrees with workbook")
 
+unit_runner = (ROOT / "Allo-Service-backend/tests/run-spreadsheet-unit.sh").read_text(encoding="utf-8")
+unit_cases = re.search(r"done <<'SPREADSHEET_ROWS'\n(.*?)\nSPREADSHEET_ROWS", unit_runner, re.DOTALL)
+if not unit_cases or len(unit_cases.group(1).splitlines()) != len(unit):
+    raise SystemExit("unit: runner needs exactly one line per workbook row")
+for index, (row, line) in enumerate(zip(unit, unit_cases.group(1).splitlines()), 1):
+    case_id = f"U{index:02d}"
+    actual_id, actual_filter, actual_label = line.split("~", 2)
+    _, target = mapping["methods"][mapping["unit"][case_id]].split("#", 1)
+    method, _, dataset = target.partition("@")
+    expected_filter = f"{dataset} {row['A']}::{row['B']}" if dataset else method
+    expected_label = f"{case_id}: " + " | ".join(row[column] for column in "ABCD")
+    if (actual_id, actual_filter, actual_label) != (case_id, expected_filter, expected_label):
+        raise SystemExit(f"{case_id}: runner order or label disagrees with workbook")
+
+integration_source = (ROOT / "Allo-Service-backend/tests/Feature/PrestataireSpreadsheetIntegrationTest.php").read_text(encoding="utf-8")
+integration_methods = re.findall(r"public function (test_i\d{2}_[A-Za-z0-9_]+)\(", integration_source)
+expected_methods = [mapping["methods"][mapping["integration"][f"I{index:02d}"]].split("#", 1)[1]
+                    for index in range(1, len(integration) + 1)]
+if integration_methods != expected_methods:
+    raise SystemExit("integration: test methods must appear in workbook order")
+
 steps = Counter()
 step_names = {}
 for path in (ROOT / "Allo-Service-frontend/e2e").glob("*.spec.js"):
