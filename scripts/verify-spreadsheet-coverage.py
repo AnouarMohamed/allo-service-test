@@ -51,7 +51,7 @@ with ZipFile(WORKBOOK) as archive:
         if row.get("A"):
             functional.append(row)
 
-mapping = json.loads(MAPPING.read_text())
+mapping = json.loads(MAPPING.read_text(encoding="utf-8"))
 for kind, rows, status_column, prefix in (
     ("unit", unit, "E", "U"),
     ("integration", integration, "E", "I"),
@@ -68,7 +68,7 @@ for kind, rows in (("unit", unit), ("integration", integration)):
     for index, row in enumerate(rows, 1):
         alias = mapping[kind][f"{prefix}{index:02d}"]
         path, method = mapping["methods"][alias].split("#", 1)
-        source = (ROOT / path).read_text()
+        source = (ROOT / path).read_text(encoding="utf-8")
         if not re.search(rf"\bfunction\s+{re.escape(method)}\s*\(", source):
             raise SystemExit(f"{prefix}{index:02d}: missing {path}#{method}")
         if kind == "unit" and method not in row.get("D", ""):
@@ -77,7 +77,7 @@ for kind, rows in (("unit", unit), ("integration", integration)):
 steps = Counter()
 step_names = {}
 for path in (ROOT / "Allo-Service-frontend/e2e").glob("*.spec.js"):
-    for case_id, name in re.findall(r"test\.step\(['\"](F\d{2})\s+([^'\"]+)['\"]", path.read_text()):
+    for case_id, name in re.findall(r"test\.step\(['\"](F\d{2})\s+([^'\"]+)['\"]", path.read_text(encoding="utf-8")):
         steps[case_id] += 1
         step_names[case_id] = name
 expected = {f"F{index:02d}" for index in range(1, len(functional) + 1)}
