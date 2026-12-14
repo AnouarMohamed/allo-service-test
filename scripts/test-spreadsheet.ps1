@@ -27,7 +27,7 @@ if ($Mode -eq 'unit' -or $Mode -eq 'integration') {
     $image = 'allo-service-spreadsheet-tests'
     Invoke-Checked docker @('build', '-q', '-t', $image, '-f', 'Allo-Service-backend/Dockerfile', 'Allo-Service-backend')
     if ($Mode -eq 'unit') {
-        $testCommand = './vendor/bin/phpunit --filter=PrestataireSpreadsheetUnitTest --testdox'
+        $testCommand = './vendor/bin/phpunit --group=spreadsheet-unit --testdox'
     } else {
         $testCommand = './vendor/bin/phpunit --filter=PrestataireSpreadsheetIntegrationTest --testdox'
     }

@@ -69,18 +69,29 @@ for kind, rows in (("unit", unit), ("integration", integration)):
     prefix = "U" if kind == "unit" else "I"
     for index, row in enumerate(rows, 1):
         alias = mapping[kind][f"{prefix}{index:02d}"]
-        path, method = mapping["methods"][alias].split("#", 1)
-        if not method.startswith(f"test_{prefix.lower()}{index:02d}_"):
-            raise SystemExit(f"{prefix}{index:02d}: method must identify its workbook row")
+        path, case = mapping["methods"][alias].split("#", 1)
+        method, _, dataset = case.partition("@")
         source = (ROOT / path).read_text(encoding="utf-8")
         if not re.search(rf"\bfunction\s+{re.escape(method)}\s*\(", source):
             raise SystemExit(f"{prefix}{index:02d}: missing {path}#{method}")
-        label = f"{prefix}{index:02d}: " + " | ".join(row[column] for column in "ABCD")
-        attribute = f"#[TestDox({json.dumps(label, ensure_ascii=False)})]"
-        if not re.search(rf"{re.escape(attribute)}\s+public function\s+{re.escape(method)}\s*\(", source):
-            raise SystemExit(f"{prefix}{index:02d}: PHPUnit display name disagrees with workbook")
-        if kind == "unit" and method not in row.get("D", ""):
-            raise SystemExit(f"{prefix}{index:02d}: method disagrees with workbook")
+        if kind == "unit":
+            if (Path(path).stem != row["C"] or method != row["D"].split("(", 1)[0]):
+                raise SystemExit(f"{prefix}{index:02d}: class or method disagrees with workbook")
+            if dataset:
+                name = f"{dataset} {row['A']}::{row['B']}"
+                if f"'{name}' =>" not in source:
+                    raise SystemExit(f"{prefix}{index:02d}: data set disagrees with workbook")
+            if not re.search(rf"#\[Group\('spreadsheet-unit'\)\](?:\s+#\[[^\]]+\])*\s+public function\s+{re.escape(method)}\s*\(", source):
+                raise SystemExit(f"{prefix}{index:02d}: unit test is not in the spreadsheet group")
+        else:
+            parts = [re.sub(r"[^A-Za-z0-9]", "", row[column]) for column in "ABCD"]
+            expected_method = f"test_i{index:02d}_" + "_".join(parts)
+            if method != expected_method:
+                raise SystemExit(f"{prefix}{index:02d}: method name disagrees with workbook")
+            label = f"{prefix}{index:02d}: " + " | ".join(row[column] for column in "ABCD")
+            attribute = f"#[TestDox({json.dumps(label, ensure_ascii=False)})]"
+            if not re.search(rf"{re.escape(attribute)}\s+public function\s+{re.escape(method)}\s*\(", source):
+                raise SystemExit(f"{prefix}{index:02d}: PHPUnit display name disagrees with workbook")
 
 steps = Counter()
 step_names = {}

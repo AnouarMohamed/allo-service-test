@@ -16,7 +16,7 @@ class PrestataireSpreadsheetIntegrationTest extends TestCase
     use RefreshDatabase;
 
     #[TestDox("I01: DemandeController | User | index() | isPrestataire()")]
-    public function test_i01_index_applies_the_user_role(): void
+    public function test_i01_DemandeController_User_index_isPrestataire(): void
     {
         $case = $this->scenario();
         $request = $this->request($case);
@@ -25,7 +25,7 @@ class PrestataireSpreadsheetIntegrationTest extends TestCase
     }
 
     #[TestDox("I02: DemandeController | User | index() | prestataireProfile()")]
-    public function test_i02_index_uses_the_provider_profile(): void
+    public function test_i02_DemandeController_User_index_prestataireProfile(): void
     {
         $case = $this->scenario(false);
         $public = $this->request($case);
@@ -36,7 +36,7 @@ class PrestataireSpreadsheetIntegrationTest extends TestCase
     }
 
     #[TestDox("I03: DemandeController | Demande | index() | where()")]
-    public function test_i03_index_filters_public_category_and_direct_recipient(): void
+    public function test_i03_DemandeController_Demande_index_where(): void
     {
         $case = $this->scenario();
         $otherCategory = Category::create(['nom' => 'Peinture', 'icone' => 'paint']);
@@ -48,14 +48,14 @@ class PrestataireSpreadsheetIntegrationTest extends TestCase
     }
 
     #[TestDox("I04: DemandeController | User | recues() | isPrestataire()")]
-    public function test_i04_recues_rejects_a_client(): void
+    public function test_i04_DemandeController_User_recues_isPrestataire(): void
     {
         $case = $this->scenario();
         $this->asToken($case['client']['token'])->getJson('/api/demandes/recues')->assertForbidden();
     }
 
     #[TestDox("I05: DemandeController | User | recues() | prestataireProfile()")]
-    public function test_i05_recues_uses_the_provider_profile(): void
+    public function test_i05_DemandeController_User_recues_prestataireProfile(): void
     {
         $case = $this->scenario(false);
         $public = $this->request($case);
@@ -66,7 +66,7 @@ class PrestataireSpreadsheetIntegrationTest extends TestCase
     }
 
     #[TestDox("I06: DemandeController | Demande | recues() | where()")]
-    public function test_i06_recues_filters_public_category_and_direct_recipient(): void
+    public function test_i06_DemandeController_Demande_recues_where(): void
     {
         $case = $this->scenario();
         $otherCategory = Category::create(['nom' => 'Peinture', 'icone' => 'paint']);
@@ -78,7 +78,7 @@ class PrestataireSpreadsheetIntegrationTest extends TestCase
     }
 
     #[TestDox("I07: OffreController | User | store() | isPrestataire()")]
-    public function test_i07_only_a_provider_can_store_an_offer(): void
+    public function test_i07_OffreController_User_store_isPrestataire(): void
     {
         $case = $this->scenario();
         $request = $this->request($case);
@@ -87,7 +87,7 @@ class PrestataireSpreadsheetIntegrationTest extends TestCase
     }
 
     #[TestDox("I08: OffreController | Demande | store() | findOrFail()")]
-    public function test_i08_offer_requires_an_existing_request(): void
+    public function test_i08_OffreController_Demande_store_findOrFail(): void
     {
         $case = $this->scenario();
         $this->asToken($case['provider']['token'])->postJson('/api/offres', $this->offerPayload(['id' => 999999]))->assertUnprocessable();
@@ -95,7 +95,7 @@ class PrestataireSpreadsheetIntegrationTest extends TestCase
     }
 
     #[TestDox("I09: OffreController | Offre | store() | create()")]
-    public function test_i09_store_creates_a_provider_offer(): void
+    public function test_i09_OffreController_Offre_store_create(): void
     {
         $case = $this->scenario();
         $request = $this->request($case);
@@ -104,7 +104,7 @@ class PrestataireSpreadsheetIntegrationTest extends TestCase
     }
 
     #[TestDox("I10: OffreController | Offre | negocier() | update()")]
-    public function test_i10_negocier_updates_counter_offer_and_status(): void
+    public function test_i10_OffreController_Offre_negocier_update(): void
     {
         $case = $this->scenario();
         $offer = $this->offer($case, $this->request($case));
@@ -113,7 +113,7 @@ class PrestataireSpreadsheetIntegrationTest extends TestCase
     }
 
     #[TestDox("I11: OffreController | Offre | updateStatut() | update()")]
-    public function test_i11_acceptance_updates_offer_price_and_status(): void
+    public function test_i11_OffreController_Offre_updateStatut_update(): void
     {
         $case = $this->scenario();
         $offer = $this->offer($case, $this->request($case));
@@ -126,7 +126,7 @@ class PrestataireSpreadsheetIntegrationTest extends TestCase
     }
 
     #[TestDox("I12: OffreController | Demande | updateStatut() | update()")]
-    public function test_i12_acceptance_sets_the_request_in_progress(): void
+    public function test_i12_OffreController_Demande_updateStatut_update(): void
     {
         $case = $this->scenario();
         $request = $this->request($case);
@@ -136,7 +136,7 @@ class PrestataireSpreadsheetIntegrationTest extends TestCase
     }
 
     #[TestDox("I13: OffreController | Offre | terminerDemande() | exists()")]
-    public function test_i13_completion_requires_an_accepted_offer_for_that_provider(): void
+    public function test_i13_OffreController_Offre_terminerDemande_exists(): void
     {
         $case = $this->scenario();
         $request = $this->request($case);
@@ -147,7 +147,7 @@ class PrestataireSpreadsheetIntegrationTest extends TestCase
     }
 
     #[TestDox("I14: OffreController | Demande | terminerDemande() | update()")]
-    public function test_i14_completion_updates_the_request_status(): void
+    public function test_i14_OffreController_Demande_terminerDemande_update(): void
     {
         $case = $this->scenario();
         $request = $this->request($case);
@@ -158,7 +158,7 @@ class PrestataireSpreadsheetIntegrationTest extends TestCase
     }
 
     #[TestDox("I15: OffreController | Offre | update() | update()")]
-    public function test_i15_provider_can_update_only_their_pending_offer(): void
+    public function test_i15_OffreController_Offre_update_update(): void
     {
         $case = $this->scenario();
         $offer = $this->offer($case, $this->request($case));
@@ -169,7 +169,7 @@ class PrestataireSpreadsheetIntegrationTest extends TestCase
     }
 
     #[TestDox("I16: OffreController | Offre | destroy() | delete()")]
-    public function test_i16_provider_can_delete_only_their_pending_offer(): void
+    public function test_i16_OffreController_Offre_destroy_delete(): void
     {
         $case = $this->scenario();
         $offer = $this->offer($case, $this->request($case));
@@ -179,7 +179,7 @@ class PrestataireSpreadsheetIntegrationTest extends TestCase
     }
 
     #[TestDox("I17: PrestataireController | PrestataireProfile | updateProfile() | updateOrCreate()")]
-    public function test_i17_profile_update_reuses_the_provider_record(): void
+    public function test_i17_PrestataireController_PrestataireProfile_updateProfile_updateOrCreate(): void
     {
         $case = $this->scenario();
         $first = $this->asToken($case['provider']['token'])->putJson('/api/prestataires/profile', ['category_id' => $case['category']->id, 'bio' => 'Before'])->assertOk()->json();
@@ -190,7 +190,7 @@ class PrestataireSpreadsheetIntegrationTest extends TestCase
     }
 
     #[TestDox("I18: PrestataireController | Offre | stats() | count()")]
-    public function test_i18_stats_count_only_the_providers_offers_and_acceptances(): void
+    public function test_i18_PrestataireController_Offre_stats_count(): void
     {
         $case = $this->scenario();
         $this->accept($case, $this->offer($case, $this->request($case)));
@@ -202,7 +202,7 @@ class PrestataireSpreadsheetIntegrationTest extends TestCase
     }
 
     #[TestDox("I19: PrestataireController | Offre | stats() | whereHas()")]
-    public function test_i19_stats_count_only_completed_accepted_missions(): void
+    public function test_i19_PrestataireController_Offre_stats_whereHas(): void
     {
         $case = $this->scenario();
         $completed = $this->request($case);
@@ -213,21 +213,21 @@ class PrestataireSpreadsheetIntegrationTest extends TestCase
     }
 
     #[TestDox("I20: PrestataireController | Avis | stats() | count()")]
-    public function test_i20_stats_count_only_the_providers_reviews(): void
+    public function test_i20_PrestataireController_Avis_stats_count(): void
     {
         $case = $this->reviewScenario();
         $this->assertSame(2, $this->stats($case)['avis_count']);
     }
 
     #[TestDox("I21: PrestataireController | Avis | stats() | avg()")]
-    public function test_i21_stats_average_only_the_providers_reviews(): void
+    public function test_i21_PrestataireController_Avis_stats_avg(): void
     {
         $case = $this->reviewScenario();
         $this->assertSame(4, (int) $this->stats($case)['note']);
     }
 
     #[TestDox("I22: AvisController | Offre | store() | findOrFail()")]
-    public function test_i22_review_requires_an_existing_offer(): void
+    public function test_i22_AvisController_Offre_store_findOrFail(): void
     {
         $case = $this->scenario();
         $this->asToken($case['client']['token'])->postJson('/api/avis', ['offre_id' => 999999, 'note' => 5])->assertUnprocessable();
@@ -235,7 +235,7 @@ class PrestataireSpreadsheetIntegrationTest extends TestCase
     }
 
     #[TestDox("I23: AvisController | Avis | store() | create()")]
-    public function test_i23_review_is_created_only_once_for_an_accepted_offer(): void
+    public function test_i23_AvisController_Avis_store_create(): void
     {
         $case = $this->scenario();
         $offer = $this->offer($case, $this->request($case));
@@ -247,7 +247,7 @@ class PrestataireSpreadsheetIntegrationTest extends TestCase
     }
 
     #[TestDox("I24: AvisController | PrestataireProfile | store() | update()")]
-    public function test_i24_review_updates_the_provider_profile_rating(): void
+    public function test_i24_AvisController_PrestataireProfile_store_update(): void
     {
         $case = $this->scenario();
         foreach ([5, 3] as $note) {
@@ -259,7 +259,7 @@ class PrestataireSpreadsheetIntegrationTest extends TestCase
     }
 
     #[TestDox("I25: AvisController | Avis | avisByPrestataire() | where()")]
-    public function test_i25_review_list_is_filtered_by_provider(): void
+    public function test_i25_AvisController_Avis_avisByPrestataire_where(): void
     {
         $case = $this->reviewScenario();
         $reviews = $this->asToken($case['provider']['token'])->getJson("/api/prestataires/{$case['provider']['user']['id']}/avis")->assertOk()->json();
