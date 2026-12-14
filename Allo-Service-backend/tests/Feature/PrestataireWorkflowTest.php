@@ -58,6 +58,11 @@ class PrestataireWorkflowTest extends TestCase
         );
         $this->assertNotContains($publicOutsideCategory['id'], array_column($visible, 'id'));
         $this->assertNotContains($directToOtherProvider['id'], array_column($received, 'id'));
+
+        $this->asToken($client['token'])->getJson('/api/demandes/recues')->assertForbidden();
+        $withoutProfile = $this->asToken($otherProvider['token'])
+            ->getJson('/api/demandes/recues')->assertOk()->json();
+        $this->assertSame([$directToOtherProvider['id']], array_column($withoutProfile, 'id'));
     }
 
     public function test_provider_offer_negotiation_acceptance_and_mission_completion_follow_access_rules(): void
@@ -84,6 +89,14 @@ class PrestataireWorkflowTest extends TestCase
                 'demande_id' => $demande['id'],
                 'devis' => 0,
                 'message' => 'Montant invalide',
+            ])
+            ->assertUnprocessable();
+
+        $this->asToken($provider['token'])
+            ->postJson('/api/offres', [
+                'demande_id' => 999999,
+                'devis' => 100,
+                'message' => 'Demande introuvable',
             ])
             ->assertUnprocessable();
 
@@ -284,6 +297,84 @@ class PrestataireWorkflowTest extends TestCase
             ->assertOk()
             ->assertJsonPath('avis_count', 1)
             ->assertJsonPath('note', 4);
+    }
+
+    public function test_profile_upsert_and_statistics_distinguish_completed_missions_and_review_averages(): void
+    {
+        $client = $this->register('client', 'client-spreadsheet@example.test');
+        $provider = $this->register('prestataire', 'provider-spreadsheet@example.test');
+        $otherProvider = $this->register('prestataire', 'other-spreadsheet@example.test');
+        $category = Category::create(['nom' => 'Plomberie', 'icone' => 'wrench']);
+
+        $firstProfile = $this->asToken($provider['token'])
+            ->putJson('/api/prestataires/profile', ['category_id' => $category->id, 'bio' => 'Initiale'])
+            ->assertOk()->json();
+        $this->asToken($provider['token'])
+            ->putJson('/api/prestataires/profile', ['category_id' => $category->id, 'bio' => 'Mise à jour'])
+            ->assertOk()
+            ->assertJsonPath('id', $firstProfile['id'])
+            ->assertJsonPath('bio', 'Mise à jour');
+        $this->assertDatabaseCount('prestataire_profiles', 1);
+
+        $this->asToken($otherProvider['token'])
+            ->putJson('/api/prestataires/profile', ['category_id' => $category->id])
+            ->assertOk();
+
+        $completedRequest = $this->createRequest($client['token'], $category->id);
+        $activeRequest = $this->createRequest($client['token'], $category->id);
+        $otherRequest = $this->createRequest($client['token'], $category->id);
+        $makeOffer = function (array $session, array $demande): array {
+            return $this->asToken($session['token'])
+                ->postJson('/api/offres', [
+                    'demande_id' => $demande['id'],
+                    'devis' => 300,
+                    'message' => 'Intervention prévue',
+                ])->assertCreated()->json();
+        };
+        $completedOffer = $makeOffer($provider, $completedRequest);
+        $activeOffer = $makeOffer($provider, $activeRequest);
+        $otherOffer = $makeOffer($otherProvider, $otherRequest);
+
+        foreach ([$completedOffer, $activeOffer, $otherOffer] as $offer) {
+            $this->asToken($client['token'])
+                ->putJson("/api/offres/{$offer['id']}/statut", ['statut' => 'acceptee'])
+                ->assertOk();
+        }
+        $this->asToken($provider['token'])
+            ->putJson("/api/demandes/{$completedRequest['id']}/terminer")
+            ->assertOk();
+
+        $this->asToken($client['token'])
+            ->postJson('/api/avis', ['offre_id' => 999999, 'note' => 5])
+            ->assertUnprocessable();
+        foreach ([[$completedOffer, 5], [$activeOffer, 3], [$otherOffer, 1]] as [$offer, $note]) {
+            $this->asToken($client['token'])
+                ->postJson('/api/avis', [
+                    'offre_id' => $offer['id'],
+                    'note' => $note,
+                    'commentaire' => "Note {$note}",
+                ])->assertCreated();
+        }
+
+        $this->asToken($provider['token'])
+            ->getJson("/api/prestataires/{$provider['user']['id']}/stats")
+            ->assertOk()
+            ->assertJsonPath('offres_total', 2)
+            ->assertJsonPath('offres_acceptees', 2)
+            ->assertJsonPath('missions_terminees', 1)
+            ->assertJsonPath('avis_count', 2)
+            ->assertJsonPath('note', 4);
+        $this->assertDatabaseHas('prestataire_profiles', [
+            'user_id' => $provider['user']['id'],
+            'rating_avg' => 4,
+        ]);
+
+        $reviews = $this->asToken($provider['token'])
+            ->getJson("/api/prestataires/{$provider['user']['id']}/avis")
+            ->assertOk()->json();
+        $this->assertCount(2, $reviews);
+        $this->assertEqualsCanonicalizing([5, 3], array_column($reviews, 'note'));
+        $this->assertNotContains($otherOffer['id'], array_column($reviews, 'offre_id'));
     }
 
     private function register(string $role, string $email): array

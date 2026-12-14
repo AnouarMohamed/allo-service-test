@@ -18,25 +18,32 @@ These tests use models in memory. They do not need database migrations.
 
 Integration tests run the application routes and database together. They are in [PrestataireWorkflowTest.php](./Allo-Service-backend/tests/Feature/PrestataireWorkflowTest.php).
 
-The five tests check:
+The six tests check:
 
 1. **Requests:** providers see requests for their category or directly addressed to them.
 2. **Offers and missions:** offers can be sent and negotiated, accepted offers start missions, and the provider can finish an authorized mission.
 3. **Offer changes:** only the offer's provider can revise or withdraw a pending offer.
 4. **Profile and reviews:** providers can update their profile and see reviews and statistics; duplicate reviews are rejected.
 5. **Offer eligibility:** a provider cannot offer outside their category or submit twice on one request.
+6. **Profile, statistics and reviews:** updating a profile reuses its record; completed missions, accepted offers, review counts, review averages and provider-specific review lists stay distinct.
 
 These tests send requests through Laravel and check the response and saved database data.
 
 ### Functional browser checks
 
-[prestataire-report.spec.js](./Allo-Service-frontend/e2e/prestataire-report.spec.js) covers rows 12, 18 and 19 of the attached report in Chromium. It rejects a zero quote, sends a valid offer, checks that **Mes offres** updates without a reload, negotiates from the client interface, then revises and withdraws the offer from the provider interface. It also verifies the final API state. The other functional rows were recorded in the existing browser recipe; this regression test focuses on the three rows that needed a new observation.
+The two Chromium specs cover **every one of the 18 functional rows** as named `test.step` checks:
+
+- [prestataire-auth-profile.spec.js](./Allo-Service-frontend/e2e/prestataire-auth-profile.spec.js) checks registration, login, provider dashboard, access without a session, invalid password, profile editing and logout (F01–F06, F16).
+- [prestataire-report.spec.js](./Allo-Service-frontend/e2e/prestataire-report.spec.js) checks received requests, full request detail, invalid and valid offers, immediate and reloaded offer lists, client negotiation, provider revision and withdrawal, acceptance, mission completion and reviews (F07–F15, F17–F18).
+
+[spreadsheet-coverage.json](./tests/spreadsheet-coverage.json) maps the 12 unit and 25 integration rows to the PHPUnit methods that exercise them. The [coverage checker](./scripts/verify-spreadsheet-coverage.py) reads the workbook and confirms that every row is mapped to a real method or exactly one browser step, and that each report status is OK. Grouped integration rows share a workflow test where they describe one request and response chain.
 
 ## Run the tests
 
 From the repository root, run the complete backend suite against in-memory SQLite:
 
 ```bash
+python scripts/verify-spreadsheet-coverage.py
 docker build -q -t allo-service-backend-tests -f Allo-Service-backend/Dockerfile Allo-Service-backend
 docker run --rm --entrypoint sh -e APP_ENV=testing -e APP_KEY=base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= allo-service-backend-tests -c 'touch .env && php artisan test --compact'
 ```
@@ -49,6 +56,7 @@ APP_PORT=3200 MAIL_PORT=8225 docker compose -p allo_service_sheet exec -T backen
 cd Allo-Service-frontend
 npm ci
 npx playwright install chromium
+npm run build
 npm run test:e2e
 cd ..
 APP_PORT=3200 MAIL_PORT=8225 docker compose -p allo_service_sheet down -v
@@ -58,7 +66,8 @@ The browser test creates unique local accounts and requests. The isolated Compos
 
 ## Verified result (14 December 2026)
 
-- Full backend suite: **23 passed, 162 assertions**.
-- Chromium functional regression: **1 passed**.
+- Workbook mapping: **12 unit + 25 integration + 18 functional = 55 rows present and marked OK**.
+- Full backend suite: **24 passed, 200 assertions**.
+- Chromium functional suite: **2 passed, with all 18 named browser steps**.
 - Frontend production build: **passed**.
-- The [Excel report](./Rapport_Tests_Prestataire_Allo_Service.xlsx) records **18 of 18** functional checks as OK. Rows 12, 18 and 19 were updated from the new browser run; the other rows retain their earlier recorded observations.
+- The [Excel report](./Rapport_Tests_Prestataire_Allo_Service.xlsx) records **18 of 18** functional checks as OK; all are now backed by executable browser steps. The original supplied spreadsheet remains untouched outside the repository.

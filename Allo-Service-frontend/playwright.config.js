@@ -7,5 +7,6 @@ export default defineConfig({
   use: {
     baseURL: process.env.E2E_BASE_URL || 'http://localhost:3200',
     browserName: 'chromium',
+    actionTimeout: 10_000,
   },
 });
