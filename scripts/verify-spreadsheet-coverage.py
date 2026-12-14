@@ -62,12 +62,16 @@ for kind, rows, status_column, prefix in (
         raise SystemExit(f"{kind}: one or more workbook rows are not marked OK")
     if kind != "functional" and set(mapping[kind]) != ids:
         raise SystemExit(f"{kind}: workbook rows and mapped test IDs differ")
+    if kind != "functional" and len({mapping["methods"][alias] for alias in mapping[kind].values()}) != len(rows):
+        raise SystemExit(f"{kind}: each workbook row needs its own PHPUnit test")
 
 for kind, rows in (("unit", unit), ("integration", integration)):
     prefix = "U" if kind == "unit" else "I"
     for index, row in enumerate(rows, 1):
         alias = mapping[kind][f"{prefix}{index:02d}"]
         path, method = mapping["methods"][alias].split("#", 1)
+        if not method.startswith(f"test_{prefix.lower()}{index:02d}_"):
+            raise SystemExit(f"{prefix}{index:02d}: method must identify its workbook row")
         source = (ROOT / path).read_text(encoding="utf-8")
         if not re.search(rf"\bfunction\s+{re.escape(method)}\s*\(", source):
             raise SystemExit(f"{prefix}{index:02d}: missing {path}#{method}")
