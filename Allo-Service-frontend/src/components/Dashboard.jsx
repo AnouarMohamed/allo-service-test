@@ -3191,6 +3191,9 @@ function BrowseDemandes({ categories, offres, onChanged }) {
                     ? ` · Budget indicatif : ${fmt(selected.budget)}`
                     : " · Proposez votre devis"}
                 </p>
+                <p style={{ fontSize: 12, color: "#64748b", margin: "6px 0 0" }}>
+                  {selected.category?.nom} · Date souhaitée : {fmtDate(selected.date_souhaitee)}
+                </p>
               </div>
               <button
                 onClick={() => setSelected(null)}
@@ -3207,6 +3210,9 @@ function BrowseDemandes({ categories, offres, onChanged }) {
                 ×
               </button>
             </div>
+            <p style={{ fontSize: 13, color: "#475569", lineHeight: 1.5 }}>
+              {selected.description}
+            </p>
             {error && <div style={S.alert("error")}>{error}</div>}
             <label style={S.label}>Votre devis (MAD) *</label>
             <input
@@ -3323,17 +3329,6 @@ function MesOffres({ offres, onDeleted, onChanged }) {
       setSending(false);
     }
   };
-  console.log(
-    "MES OFFRES:",
-    offres.map((o) => ({
-      id: o.id,
-      statut_offre: o.statut,
-      demande_id: o.demande_id,
-      demande: o.demande,
-      statut_demande: o.demande?.statut,
-    })),
-  );
-
   return (
     <>
       <div style={{ ...S.sectionHeader, marginBottom: 18 }}>
@@ -3386,6 +3381,15 @@ function MesOffres({ offres, onDeleted, onChanged }) {
                   }}
                 >
                   {o.message}
+                </td>
+
+                <td style={S.td}>
+                  <Badge statut={o.statut} />
+                  {o.demande?.statut === "terminee" && (
+                    <div style={{ marginTop: 5 }}>
+                      <Badge statut="terminee" />
+                    </div>
+                  )}
                 </td>
 
                 <td style={S.td}>
