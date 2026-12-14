@@ -40,29 +40,21 @@ The two Chromium specs cover **every one of the 18 functional rows** as named `t
 
 ## Run the tests
 
-From the repository root, run the complete backend suite against in-memory SQLite:
+From the repository root, run each layer separately:
 
 ```bash
-python scripts/verify-spreadsheet-coverage.py
-docker build -q -t allo-service-backend-tests -f Allo-Service-backend/Dockerfile Allo-Service-backend
-docker run --rm --entrypoint sh -e APP_ENV=testing -e APP_KEY=base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= allo-service-backend-tests -c 'touch .env && php artisan test --compact'
+./scripts/test-spreadsheet.sh unit
+./scripts/test-spreadsheet.sh integration
+./scripts/test-spreadsheet.sh functional
 ```
 
-Run the browser regression against its own MySQL stack. Ports 3200 and 8225 can be changed if occupied:
+`unit` runs the provider model tests (11 cases) without a database. `integration` runs the provider API workflow tests (6 cases) with SQLite in memory. `functional` runs both Chromium specs (18 named steps) against a unique disposable MySQL Compose project and removes its containers and volumes afterward. Each command first checks the 55-row workbook mapping.
+
+If port 3200 is occupied, choose another for the functional run:
 
 ```bash
-APP_PORT=3200 MAIL_PORT=8225 docker compose -p allo_service_sheet up --build -d
-APP_PORT=3200 MAIL_PORT=8225 docker compose -p allo_service_sheet exec -T backend php artisan db:seed --class=CategorySeeder --force
-cd Allo-Service-frontend
-npm ci
-npx playwright install chromium
-npm run build
-npm run test:e2e
-cd ..
-APP_PORT=3200 MAIL_PORT=8225 docker compose -p allo_service_sheet down -v
+APP_PORT=3201 ./scripts/test-spreadsheet.sh functional
 ```
-
-The browser test creates unique local accounts and requests. The isolated Compose project prevents it from changing a normal development database.
 
 ## Verified result (14 December 2026)
 
